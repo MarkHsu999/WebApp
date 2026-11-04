@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bear Mode 4天居家重訓課表</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      touch-action: manipulation;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .custom-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 平滑過渡效果 */
+    .exercise-card {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans antialiased pb-32">
+
+  <!-- 頂部 Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 shadow-sm">
+    <div class="flex items-center justify-between max-w-lg mx-auto">
+      <div class="flex items-center space-x-2.5">
+        <div class="bg-orange-100 text-orange-600 p-2 rounded-2xl shadow-sm border border-orange-200">
+          <i data-lucide="dumbbell" class="w-6 h-6 stroke-[2.5]"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-slate-900 flex items-center gap-1.5">
+            BEAR MODE <span class="text-xs bg-orange-600 text-white font-extrabold px-2 py-0.5 rounded-full shadow-sm">4-DAY</span>
+          </h1>
+          <p class="text-xs font-semibold text-slate-500">可調式啞鈴・厚實體格計畫</p>
+        </div>
+      </div>
+      
+      <!-- 重置進度按鈕 -->
+      <button onclick="resetDayChecks()" class="text-xs text-slate-600 hover:text-orange-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 active:scale-95 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 shadow-sm transition">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 重置打卡
+      </button>
+    </div>
+
+    <!-- Day 快速切換 Tabs (橫向滑動) -->
+    <nav class="flex space-x-2 mt-3 overflow-x-auto custom-scrollbar py-1 max-w-lg mx-auto">
+      <button onclick="switchDay(1)" id="tab-1" class="day-tab flex-1 min-w-[78px] py-2 px-3 rounded-2xl text-center font-bold text-sm transition-all duration-200 border-2 border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/20">
+        Day 1
+        <span class="block text-[11px] font-medium opacity-95">推胸 / 前肩</span>
+      </button>
+      <button onclick="switchDay(2)" id="tab-2" class="day-tab flex-1 min-w-[78px] py-2 px-3 rounded-2xl text-center font-bold text-sm transition-all duration-200 border border-slate-200 bg-white text-slate-600 shadow-sm">
+        Day 2
+        <span class="block text-[11px] font-normal text-slate-400">拉背 / 菱形</span>
+      </button>
+      <button onclick="switchDay(3)" id="tab-3" class="day-tab flex-1 min-w-[78px] py-2 px-3 rounded-2xl text-center font-bold text-sm transition-all duration-200 border border-slate-200 bg-white text-slate-600 shadow-sm">
+        Day 3
+        <span class="block text-[11px] font-normal text-slate-400">手臂 / 側肩</span>
+      </button>
+      <button onclick="switchDay(4)" id="tab-4" class="day-tab flex-1 min-w-[78px] py-2 px-3 rounded-2xl text-center font-bold text-sm transition-all duration-200 border border-slate-200 bg-white text-slate-600 shadow-sm">
+        Day 4
+        <span class="block text-[11px] font-normal text-slate-400">深蹲 / 核心</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 px-4 py-4 space-y-4 max-w-lg mx-auto w-full">
+
+    <!-- 當日目標 Banner -->
+    <div class="bg-white p-4.5 rounded-3xl border border-slate-200/90 shadow-sm relative overflow-hidden">
+      <div class="absolute -right-4 -bottom-4 w-28 h-28 bg-orange-50 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex justify-between items-start relative z-10">
+        <div class="pr-2">
+          <span id="day-badge" class="text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 border border-orange-200 tracking-wide">
+            Push Focus
+          </span>
+          <h2 id="day-title" class="text-xl sm:text-2xl font-black text-slate-900 mt-2 tracking-tight">厚實胸大肌與前側肩推</h2>
+          <p id="day-desc" class="text-xs sm:text-sm font-medium text-slate-600 mt-1.5 leading-relaxed">
+            打造正面視覺厚度！保持慢速離心下放（2-3秒），感受胸肌撕裂伸展。
+          </p>
+        </div>
+        <div class="text-right pl-3 flex-shrink-0">
+          <span class="text-[11px] text-slate-400 font-bold block uppercase">今日進度</span>
+          <span id="progress-text" class="text-xl font-black text-orange-600">0 / 4</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 動作列表 Container -->
+    <div id="exercise-list" class="space-y-3.5">
+      <!-- 動作卡片由 JS 動態渲染 -->
+    </div>
+
+    <!-- 增肌黃金法則 Quick Note -->
+    <div class="p-4 bg-white/80 rounded-2xl border border-slate-200 text-xs text-slate-600 space-y-1.5 shadow-sm">
+      <div class="flex items-center gap-1.5 font-bold text-slate-800 text-sm">
+        <i data-lucide="flame" class="w-4 h-4 text-orange-500"></i>
+        <span>Bear Mode 增肌鐵律</span>
+      </div>
+      <p class="leading-relaxed">1. 重量選擇以每組最後 1-2 下接近力竭（RPE 8-9）為標準。</p>
+      <p class="leading-relaxed">2. 當你能輕鬆做滿該動作的次數上限時，下次訓練請直接加重 1~2 kg。</p>
+    </div>
+
+  </main>
+
+  <!-- 底部固定浮動：組間休息計時器 (Rest Timer) -->
+  <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 py-3 shadow-[0_-8px_25px_rgba(0,0,0,0.06)]">
+    <div class="max-w-lg mx-auto">
+      
+      <!-- 頂部微型進度條 -->
+      <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden mb-2.5">
+        <div id="timer-progress-bar" class="bg-gradient-to-r from-orange-500 to-amber-500 h-full w-full transition-all duration-300"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <!-- 計時器顯示 -->
+        <div class="flex items-center space-x-3">
+          <div class="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shadow-inner">
+            <i data-lucide="timer" class="w-6 h-6 stroke-[2.2]"></i>
+          </div>
+          <div>
+            <span class="text-[11px] text-slate-400 font-extrabold uppercase tracking-wider block">組間休息計時</span>
+            <span id="timer-display" class="text-2xl font-black text-slate-900 font-mono tracking-tight">01:30</span>
+          </div>
+        </div>
+
+        <!-- 快速秒數與控制按鈕 -->
+        <div class="flex items-center space-x-1.5">
+          <button onclick="setTimerDuration(60)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold active:scale-95 transition shadow-sm">
+            60s
+          </button>
+          <button onclick="setTimerDuration(90)" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold active:scale-95 transition shadow-sm">
+            90s
+          </button>
+          
+          <!-- 開始/暫停按鈕 -->
+          <button id="timer-toggle-btn" onclick="toggleTimer()" class="w-12 h-12 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center font-bold shadow-lg shadow-orange-500/30 active:scale-90 transition-all">
+            <i id="timer-btn-icon" data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i>
+          </button>
+
+          <!-- 重置計時 -->
+          <button onclick="resetTimer()" class="p-2 text-slate-400 hover:text-slate-700 active:scale-95 transition">
+            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // 4天訓練完整數據
+    const workoutData = {
+      1: {
+        badge: "Push Focus",
+        title: "厚實胸大肌與前側肩推",
+        desc: "打造正面視覺厚度！保持慢速離心下放（2-3秒），感受胸肌撕裂拉伸。",
+        exercises: [
+          {
+            name: "啞鈴平凳臥推",
+            sets: "4 組 × 6–8 下",
+            tag: "胸部厚度主力",
+            rest: "90s",
+            tips: "雙腳踩實地面，肩胛下壓夾緊，下放到手肘略低於身體水平，推起不鎖死肘關節。"
+          },
+          {
+            name: "啞鈴上斜臥推 (30°)",
+            sets: "4 組 × 8–10 下",
+            tag: "上胸飽滿度",
+            rest: "90s",
+            tips: "椅背調節約 30 度（不要太高避免肩峰負擔），專注鎖骨下緣發力推起。"
+          },
+          {
+            name: "啞鈴平凳飛鳥",
+            sets: "3 組 × 10–12 下",
+            tag: "胸肌深層拉伸",
+            rest: "60s",
+            tips: "手肘微屈保持弧度不變，緩慢下放感受胸肌擴張極限，靠胸部內夾帶回。"
+          },
+          {
+            name: "坐姿啞鈴肩推",
+            sets: "4 組 × 8–10 下",
+            tag: "前三角・推力基底",
+            rest: "90s",
+            tips: "背部貼緊椅背，腹部核心收緊不拱腰，啞鈴下放到耳垂高度再向上推起。"
+          }
+        ]
+      },
+      2: {
+        badge: "Pull Focus",
+        title: "寬闊厚實背肌與背闊拉伸",
+        desc: "Bear Mode 倒三角形與厚背的核心！專注背部收縮夾背，避免手臂過度借力。",
+        exercises: [
+          {
+            name: "單臂啞鈴划船",
+            sets: "4 組 × 6–8 下",
+            tag: "背闊肌下緣・厚度",
+            rest: "90s",
+            tips: "單膝支撐在長凳上，手肘像拉鋸子一樣往斜後方腰部方向拉動，頂峰收縮停頓 1 秒。"
+          },
+          {
+            name: "俯身雙臂划船",
+            sets: "4 組 × 8–10 下",
+            tag: "中上背・斜方菱形肌",
+            rest: "90s",
+            tips: "屈髖臀部向後推，背部平直打平，手肘向兩側微張拉起，頂端強力夾緊肩胛骨。"
+          },
+          {
+            name: "上斜俯臥啞鈴划船",
+            sets: "3 組 × 10–12 下",
+            tag: "完全孤立背部",
+            rest: "60s",
+            tips: "胸部趴在 30-45 度斜椅上，徹底消除下背代償，專注用背闊肌把重量拉高。"
+          },
+          {
+            name: "俯身啞鈴反向飛鳥",
+            sets: "4 組 × 12–15 下",
+            tag: "後三角・立體球型肩",
+            rest: "60s",
+            tips: "手肘微屈向兩側水平展開，注意力放在肩膀後側發力，避免用斜方肌聳肩。"
+          }
+        ]
+      },
+      3: {
+        badge: "Arms & Delts",
+        title: "視覺手臂圍度與側肩飛鳥",
+        desc: "穿衣服厚實的關鍵！透過孤立刺激將肩膀球體拉寬、手臂三頭與二頭撐滿。",
+        exercises: [
+          {
+            name: "坐姿啞鈴側平舉",
+            sets: "4 組 × 10–12 下",
+            tag: "拓寬肩部・南瓜肩",
+            rest: "60s",
+            tips: "坐姿可防止身體擺動借力，手肘帶動往斜前方 15-30 度抬起至與肩齊平。"
+          },
+          {
+            name: "站姿啞鈴二頭彎舉",
+            sets: "4 組 × 8–10 下",
+            tag: "二頭肌峰飽滿度",
+            rest: "75s",
+            tips: "上手臂夾緊身體兩側不晃動，旋前向上彎舉，頂端小指外旋以達最大收縮。"
+          },
+          {
+            name: "雙手過頂三頭臂屈伸",
+            sets: "4 組 × 8–10 下",
+            tag: "三頭長頭・手臂厚度",
+            rest: "90s",
+            tips: "雙手托住單顆啞鈴內側，手肘盡量向內夾，向後下放伸展三頭肌再全力上推。"
+          },
+          {
+            name: "啞鈴對握鎚式彎舉",
+            sets: "3 組 × 10–12 下",
+            tag: "肱肌與前臂視覺",
+            rest: "60s",
+            tips: "雙手掌心相對握住啞鈴，專門鍛鍊手臂深層肱肌，能把二頭肌往外頂出厚度。"
+          }
+        ]
+      },
+      4: {
+        badge: "Legs & Core",
+        title: "厚實下肢基底與核心穩定",
+        desc: "支撐大重量全身力量的發動機！深蹲與硬舉是促進全身睪固酮分泌的基石。",
+        exercises: [
+          {
+            name: "啞鈴高腳杯深蹲",
+            sets: "4 組 × 8–10 下",
+            tag: "股四頭肌・臀大肌",
+            rest: "90s",
+            tips: "雙手在胸前豎抱一顆大重量啞鈴，挺胸收腹，蹲至大腿低於水平面再蹬地站起。"
+          },
+          {
+            name: "啞鈴羅馬尼亞硬舉 (RDL)",
+            sets: "4 組 × 8–10 下",
+            tag: "腿後腱肌群・厚實臀部",
+            rest: "90s",
+            tips: "微屈膝後將臀部向後推，啞鈴貼著小腿脛骨下放，感受大腿後側強烈緊繃感。"
+          },
+          {
+            name: "保加利亞分腿蹲",
+            sets: "3 組 × 每側 8–10 下",
+            tag: "單側肌力平衡・強效翹臀",
+            rest: "90s",
+            tips: "單腳後勾在臥推椅上，前腳下蹲至大腿水平，注重核心與骨盆穩定。"
+          },
+          {
+            name: "負重啞鈴卷腹 / 棒式",
+            sets: "3 組 × 15 下 (或棒式60s)",
+            tag: "厚實核心鋼甲",
+            rest: "60s",
+            tips: "雙手抱啞鈴於胸前，下背貼緊地面，呼氣時收縮腹直肌帶動上身捲起。"
+          }
+        ]
+      }
+    };
+
+    let currentDay = 1;
+    let checkedExercises = JSON.parse(localStorage.getItem('bear_workout_checks') || '{}');
+
+    // 渲染當日課表
+    function renderDay(day) {
+      currentDay = day;
+      const data = workoutData[day];
+
+      document.getElementById('day-badge').innerText = data.badge;
+      document.getElementById('day-title').innerText = data.title;
+      document.getElementById('day-desc').innerText = data.desc;
+
+      const container = document.getElementById('exercise-list');
+      container.innerHTML = '';
+
+      let dayCompletedCount = 0;
+
+      data.exercises.forEach((ex, idx) => {
+        const itemKey = `d${day}_ex${idx}`;
+        const isChecked = !!checkedExercises[itemKey];
+        if (isChecked) dayCompletedCount++;
+
+        const card = document.createElement('div');
+        card.className = `exercise-card p-4 sm:p-5 rounded-3xl border ${
+          isChecked 
+            ? 'bg-slate-50/90 border-slate-200 opacity-60' 
+            : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200">
+                  ${ex.tag}
+                </span>
+                <span class="text-xs text-slate-500 font-medium flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i> 休息 ${ex.rest}
+                </span>
+              </div>
+              
+              <h3 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight ${isChecked ? 'line-through text-slate-400' : ''}">
+                ${idx + 1}. ${ex.name}
+              </h3>
+              
+              <div class="mt-2 flex items-center gap-2">
+                <span class="text-base font-black text-blue-700 bg-blue-50 px-3 py-1 rounded-xl border border-blue-200 shadow-xs">
+                  ${ex.sets}
+                </span>
+              </div>
+              
+              <p class="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed bg-slate-50 p-3 rounded-2xl border border-slate-200/80">
+                <strong class="text-slate-800">動作要點：</strong>${ex.tips}
+              </p>
+            </div>
+
+            <!-- 打卡按鈕 (大觸控區) -->
+            <button onclick="toggleCheck('${itemKey}')" aria-label="完成打卡" class="w-13 h-13 min-w-[50px] min-h-[50px] rounded-2xl flex items-center justify-center border-2 transition-all active:scale-90 ${
+              isChecked 
+                ? 'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/30' 
+                : 'bg-slate-50 border-slate-300 text-slate-400 hover:border-slate-400 hover:bg-slate-100'
+            }">
+              <i data-lucide="${isChecked ? 'check' : 'circle'}" class="w-7 h-7 stroke-[2.8]"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // 更新進度顯示
+      document.getElementById('progress-text').innerText = `${dayCompletedCount} / ${data.exercises.length}`;
+
+      // 重新加載圖標
+      lucide.createIcons();
+    }
+
+    // 切換 Day
+    function switchDay(day) {
+      document.querySelectorAll('.day-tab').forEach((tab, i) => {
+        const d = i + 1;
+        if (d === day) {
+          tab.className = "day-tab flex-1 min-w-[78px] py-2 px-3 rounded-2xl text-center font-bold text-sm transition-all duration-200 border-2 border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/20";
+          tab.querySelector('span').className = "block text-[11px] font-medium opacity-95";
+        } else {
+          tab.className = "day-tab flex-1 min-w-[78px] py-2 px-3 rounded-2xl text-center font-bold text-sm transition-all duration-200 border border-slate-200 bg-white text-slate-600 shadow-sm";
+          tab.querySelector('span').className = "block text-[11px] font-normal text-slate-400";
+        }
+      });
+      renderDay(day);
+    }
+
+    // 切換動作打卡
+    function toggleCheck(key) {
+      checkedExercises[key] = !checkedExercises[key];
+      localStorage.setItem('bear_workout_checks', JSON.stringify(checkedExercises));
+      renderDay(currentDay);
+
+      // 打卡成功時自動觸發一次休息計時
+      if (checkedExercises[key] && !timerInterval) {
+        startTimer();
+      }
+    }
+
+    // 重置當日打卡
+    function resetDayChecks() {
+      workoutData[currentDay].exercises.forEach((_, idx) => {
+        delete checkedExercises[`d${currentDay}_ex${idx}`];
+      });
+      localStorage.setItem('bear_workout_checks', JSON.stringify(checkedExercises));
+      renderDay(currentDay);
+    }
+
+    // --- 計時器邏輯 ---
+    let timerDuration = 90;
+    let timerRemaining = 90;
+    let timerInterval = null;
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerDisplay() {
+      document.getElementById('timer-display').innerText = formatTime(timerRemaining);
+      const percent = (timerRemaining / timerDuration) * 100;
+      const bar = document.getElementById('timer-progress-bar');
+      if (bar) bar.style.width = `${percent}%`;
+    }
+
+    function setTimerDuration(seconds) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerDuration = seconds;
+      timerRemaining = seconds;
+      updateTimerDisplay();
+      updateTimerIcon(false);
+    }
+
+    function toggleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        updateTimerIcon(false);
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      if (timerRemaining <= 0) timerRemaining = timerDuration;
+      updateTimerIcon(true);
+
+      timerInterval = setInterval(() => {
+        timerRemaining--;
+        updateTimerDisplay();
+
+        if (timerRemaining <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          updateTimerIcon(false);
+          playTimerAlert();
+        }
+      }, 1000);
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemaining = timerDuration;
+      updateTimerDisplay();
+      updateTimerIcon(false);
+    }
+
+    function updateTimerIcon(isRunning) {
+      const icon = document.getElementById('timer-btn-icon');
+      if (isRunning) {
+        icon.setAttribute('data-lucide', 'pause');
+      } else {
+        icon.setAttribute('data-lucide', 'play');
+      }
+      lucide.createIcons();
+    }
+
+    // 提示音與震動
+    function playTimerAlert() {
+      if (navigator.vibrate) {
+        navigator.vibrate([200, 100, 200, 100, 400]);
+      }
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 音
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.8);
+      } catch (e) {
+        // 音訊內容不支援時安靜降級
+      }
+    }
+
+    // 初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      renderDay(1);
+      updateTimerDisplay();
+    });
+  </script>
+</body>
+</html>
