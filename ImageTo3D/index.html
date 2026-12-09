@@ -22,6 +22,7 @@
       background: var(--bg);
       color: var(--text);
       overflow: hidden;
+      position: relative;
     }
     
     /* 側邊控制面板（電腦版預設） */
@@ -29,16 +30,84 @@
       width: 320px;
       background: var(--panel);
       border-right: 1px solid var(--border);
-      padding: 20px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 14px;
       overflow-y: auto;
-      z-index: 10;
+      z-index: 20;
+      transition: margin-left 0.25s ease, height 0.25s ease, padding 0.25s ease;
       -webkit-overflow-scrolling: touch;
+    }
+
+    /* 電腦版收合狀態 */
+    body.sidebar-collapsed #sidebar {
+      margin-left: -320px;
+    }
+
+    /* 標題與收合按鈕列 */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
     }
     h1 { font-size: 1.15rem; font-weight: 600; color: #fff; }
     .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    .toggle-btn {
+      background: #2b313c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .toggle-btn:hover { background: #3b4250; }
+    .mobile-icon { display: none; }
+
+    /* 電腦版收合後的懸浮展開鈕 */
+    #floating-open-btn {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 15;
+      background: rgba(30, 34, 41, 0.88);
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    #floating-open-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    body.sidebar-collapsed #floating-open-btn {
+      display: flex;
+    }
+
+    /* 面板可折疊內容區 */
+    #sidebar-content {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
 
     /* 拖曳上傳區容器 */
     .upload-grid {
@@ -126,7 +195,7 @@
     #canvas-container {
       flex: 1;
       position: relative;
-      touch-action: none; /* 防止手機滑動畫布時觸發網頁下拉重整或捲動 */
+      touch-action: none;
       overflow: hidden;
     }
     #overlay-hint {
@@ -148,13 +217,25 @@
     /* 手機與窄螢幕響應式配置 (<= 768px) */
     @media (max-width: 768px) {
       body {
-        flex-direction: column-reverse; /* 3D 畫布在上方，控制面板在下方 */
+        flex-direction: column-reverse;
       }
+      /* 取消電腦版的左移隱藏，改為下方抽屜高度縮放 */
+      body.sidebar-collapsed #sidebar {
+        margin-left: 0;
+        height: 52px;
+        overflow: hidden;
+        padding: 10px 16px;
+      }
+      body.sidebar-collapsed #sidebar-content {
+        display: none;
+      }
+      body.sidebar-collapsed #floating-open-btn {
+        display: none; /* 手機版直接點下方標題列即可展開，不需額外懸浮鈕 */
+      }
+
       #canvas-container {
         width: 100%;
-        height: 52dvh;
-        height: 52vh;
-        flex: none;
+        flex: 1; /* 自動填滿剩餘全部高度 */
       }
       #sidebar {
         width: 100%;
@@ -163,18 +244,25 @@
         flex: none;
         border-right: none;
         border-top: 1px solid var(--border);
-        padding: 14px 16px 24px 16px;
+        padding: 12px 16px 24px 16px;
         gap: 12px;
       }
       .header-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
+        align-items: center;
+        cursor: pointer;
       }
-      h1 { font-size: 1.05rem; }
-      .subtitle { margin-top: 0; font-size: 0.75rem; }
-      
-      /* 手機版雙圖上傳改為左右並排，節省垂直空間 */
+      .title-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      h1 { font-size: 1.02rem; }
+      .subtitle { margin-top: 0; font-size: 0.74rem; }
+
+      .desktop-icon { display: none; }
+      .mobile-icon { display: inline; }
+
+      /* 手機版雙圖上傳左右並排 */
       .upload-grid {
         flex-direction: row;
         gap: 10px;
@@ -187,7 +275,6 @@
       .drop-hint { font-size: 0.7rem; }
       .preview-thumb { max-height: 52px; }
 
-      /* 按鈕並排顯示 */
       .action-buttons {
         flex-direction: row;
         gap: 10px;
@@ -216,81 +303,92 @@
 </head>
 <body>
 
+  <!-- 電腦版收合後的懸浮展開按鈕 -->
+  <button id="floating-open-btn" title="展開控制面板">☰ 展開設定</button>
+
   <aside id="sidebar">
-    <div class="header-row">
-      <h1>RGB-D 3D 合成器</h1>
-      <p class="subtitle">雙圖生成 3D 網格並匯出 GLB</p>
+    <div class="header-row" id="sidebar-header">
+      <div class="title-wrap">
+        <h1>RGB-D 3D 合成器</h1>
+        <p class="subtitle">雙圖生成 3D 網格並匯出 GLB</p>
+      </div>
+      <button class="toggle-btn" id="toggle-sidebar-btn" title="收合 / 展開選單">
+        <span class="desktop-icon" id="desktop-toggle-icon">◀</span>
+        <span class="mobile-icon" id="mobile-toggle-icon">▼</span>
+      </button>
     </div>
 
-    <!-- 雙圖上傳區 -->
-    <div class="upload-grid">
-      <div class="drop-zone" id="rgb-drop">
-        <div class="drop-title">1. 彩色照片 (RGB)</div>
-        <div class="drop-hint">點擊選擇或拖曳圖片</div>
-        <img id="rgb-preview" class="preview-thumb" alt="RGB Preview" />
-        <input type="file" id="rgb-input" accept="image/*" />
+    <div id="sidebar-content">
+      <!-- 雙圖上傳區 -->
+      <div class="upload-grid">
+        <div class="drop-zone" id="rgb-drop">
+          <div class="drop-title">1. 彩色照片 (RGB)</div>
+          <div class="drop-hint">點擊選擇或拖曳圖片</div>
+          <img id="rgb-preview" class="preview-thumb" alt="RGB Preview" />
+          <input type="file" id="rgb-input" accept="image/*" />
+        </div>
+
+        <div class="drop-zone" id="depth-drop">
+          <div class="drop-title">2. 深度圖 (Depth)</div>
+          <div class="drop-hint">點擊選擇或拖曳深度圖</div>
+          <img id="depth-preview" class="preview-thumb" alt="Depth Preview" />
+          <input type="file" id="depth-input" accept="image/*" />
+        </div>
       </div>
 
-      <div class="drop-zone" id="depth-drop">
-        <div class="drop-title">2. 深度圖 (Depth)</div>
-        <div class="drop-hint">點擊選擇或拖曳深度圖</div>
-        <img id="depth-preview" class="preview-thumb" alt="Depth Preview" />
-        <input type="file" id="depth-input" accept="image/*" />
+      <!-- 參數調整 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>深度凸起倍率 (Scale)</span>
+          <span class="val-badge" id="scale-val">2.90</span>
+        </div>
+        <input type="range" id="scale-slider" min="-3" max="3" step="0.05" value="2.9" />
       </div>
-    </div>
 
-    <!-- 參數調整 -->
-    <div class="control-group">
-      <div class="control-header">
-        <span>深度凸起倍率 (Scale)</span>
-        <span class="val-badge" id="scale-val">2.90</span>
+      <div class="control-group">
+        <div class="control-header">
+          <span>表面平滑度 / 濾波 (Smooth)</span>
+          <span class="val-badge" id="smooth-val">3.0 px</span>
+        </div>
+        <input type="range" id="smooth-slider" min="0" max="15" step="0.5" value="3.0" />
       </div>
-      <input type="range" id="scale-slider" min="-3" max="3" step="0.05" value="2.9" />
-    </div>
 
-    <div class="control-group">
-      <div class="control-header">
-        <span>表面平滑度 / 濾波 (Smooth)</span>
-        <span class="val-badge" id="smooth-val">3.0 px</span>
+      <div class="control-group">
+        <div class="control-header">
+          <span>網格細緻度 (Segments)</span>
+          <span class="val-badge" id="seg-val">512</span>
+        </div>
+        <input type="range" id="seg-slider" min="64" max="1024" step="64" value="512" />
       </div>
-      <input type="range" id="smooth-slider" min="0" max="15" step="0.5" value="3.0" />
-    </div>
 
-    <div class="control-group">
-      <div class="control-header">
-        <span>網格細緻度 (Segments)</span>
-        <span class="val-badge" id="seg-val">512</span>
+      <!-- 消除深度斷層拖尾控制 -->
+      <label class="checkbox-row">
+        <input type="checkbox" id="cut-stretch" checked />
+        <span>消除深度斷層拖尾 (切斷拉伸面)</span>
+      </label>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>斷裂敏感度 (Threshold)</span>
+          <span class="val-badge" id="thresh-val">0.015</span>
+        </div>
+        <input type="range" id="thresh-slider" min="0.005" max="0.25" step="0.005" value="0.015" />
       </div>
-      <input type="range" id="seg-slider" min="64" max="1024" step="64" value="512" />
-    </div>
 
-    <!-- 消除深度斷層拖尾控制 -->
-    <label class="checkbox-row">
-      <input type="checkbox" id="cut-stretch" checked />
-      <span>消除深度斷層拖尾 (切斷拉伸面)</span>
-    </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="invert-depth" />
+        <span>反轉深度方向 (黑凸白凹)</span>
+      </label>
 
-    <div class="control-group">
-      <div class="control-header">
-        <span>斷裂敏感度 (Threshold)</span>
-        <span class="val-badge" id="thresh-val">0.015</span>
+      <label class="checkbox-row">
+        <input type="checkbox" id="wireframe-toggle" />
+        <span>顯示 3D 網格線框 (Wireframe)</span>
+      </label>
+
+      <div class="action-buttons">
+        <button class="btn btn-secondary" id="reset-cam-btn">重設視角</button>
+        <button class="btn btn-primary" id="export-glb-btn">匯出 .glb 模型</button>
       </div>
-      <input type="range" id="thresh-slider" min="0.005" max="0.25" step="0.005" value="0.015" />
-    </div>
-
-    <label class="checkbox-row">
-      <input type="checkbox" id="invert-depth" />
-      <span>反轉深度方向 (黑凸白凹)</span>
-    </label>
-
-    <label class="checkbox-row">
-      <input type="checkbox" id="wireframe-toggle" />
-      <span>顯示 3D 網格線框 (Wireframe)</span>
-    </label>
-
-    <div class="action-buttons">
-      <button class="btn btn-secondary" id="reset-cam-btn">重設視角</button>
-      <button class="btn btn-primary" id="export-glb-btn">匯出 .glb 模型</button>
     </div>
   </aside>
 
@@ -305,6 +403,35 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    // --- 0. 選單收合 / 展開控制 ---
+    const toggleBtn = document.getElementById('toggle-sidebar-btn');
+    const floatingOpenBtn = document.getElementById('floating-open-btn');
+    const sidebarHeader = document.getElementById('sidebar-header');
+    const mobileToggleIcon = document.getElementById('mobile-toggle-icon');
+
+    function setSidebarCollapsed(collapsed) {
+      document.body.classList.toggle('sidebar-collapsed', collapsed);
+      mobileToggleIcon.textContent = collapsed ? '▲' : '▼';
+    }
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isCollapsed = document.body.classList.contains('sidebar-collapsed');
+      setSidebarCollapsed(!isCollapsed);
+    });
+
+    floatingOpenBtn.addEventListener('click', () => {
+      setSidebarCollapsed(false);
+    });
+
+    // 手機版點擊標題列空白處也能快速收合/展開
+    sidebarHeader.addEventListener('click', () => {
+      if (window.innerWidth <= 768) {
+        const isCollapsed = document.body.classList.contains('sidebar-collapsed');
+        setSidebarCollapsed(!isCollapsed);
+      }
+    });
 
     // --- 1. 初始化場景、相機、渲染器 ---
     const container = document.getElementById('canvas-container');
@@ -593,7 +720,7 @@
       );
     });
 
-    // --- 7. 視窗與容器縮放監聽 (相容手機網址列收合與旋轉螢幕) ---
+    // --- 7. 視窗與容器縮放監聽 (ResizeObserver 會自動跟著選單收合即時調整 3D 畫布大小) ---
     function onResize() {
       const w = container.clientWidth;
       const h = container.clientHeight;
