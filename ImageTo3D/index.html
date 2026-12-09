@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RGB + Depth Map 3D 檢視器與 GLB 匯出器</title>
   <style>
     :root {
@@ -15,9 +15,16 @@
       --muted: #94a3b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { display: flex; height: 100vh; background: var(--bg); color: var(--text); overflow: hidden; }
+    body {
+      display: flex;
+      height: 100dvh;
+      height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
     
-    /* 側邊控制面板 */
+    /* 側邊控制面板（電腦版預設） */
     #sidebar {
       width: 320px;
       background: var(--panel);
@@ -28,11 +35,18 @@
       gap: 14px;
       overflow-y: auto;
       z-index: 10;
+      -webkit-overflow-scrolling: touch;
     }
     h1 { font-size: 1.15rem; font-weight: 600; color: #fff; }
     .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
 
-    /* 拖曳上傳區 */
+    /* 拖曳上傳區容器 */
+    .upload-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
     .drop-zone {
       border: 2px dashed var(--border);
       border-radius: 8px;
@@ -60,17 +74,42 @@
     }
 
     /* 控制滑桿與選項 */
-    .control-group { display: flex; flex-direction: column; gap: 5px; }
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
     .control-header { display: flex; justify-content: space-between; font-size: 0.85rem; }
     .val-badge { color: var(--accent); font-family: monospace; font-weight: bold; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    input[type="range"] {
+      width: 100%;
+      height: 24px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
     input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
-    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer; user-select: none; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 0;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
 
     /* 按鈕 */
+    .action-buttons {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 6px;
+    }
     .btn {
       width: 100%;
-      padding: 10px 14px;
+      padding: 11px 14px;
       border: none;
       border-radius: 6px;
       font-size: 0.9rem;
@@ -84,19 +123,84 @@
     .btn-secondary:hover { background: #475569; }
 
     /* 3D 畫布區 */
-    #canvas-container { flex: 1; position: relative; }
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      touch-action: none; /* 防止手機滑動畫布時觸發網頁下拉重整或捲動 */
+      overflow: hidden;
+    }
     #overlay-hint {
       position: absolute;
-      bottom: 16px;
+      bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.78);
       padding: 6px 14px;
       border-radius: 20px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       pointer-events: none;
       backdrop-filter: blur(4px);
+      white-space: nowrap;
+    }
+    .mobile-hint { display: none; }
+
+    /* 手機與窄螢幕響應式配置 (<= 768px) */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column-reverse; /* 3D 畫布在上方，控制面板在下方 */
+      }
+      #canvas-container {
+        width: 100%;
+        height: 52dvh;
+        height: 52vh;
+        flex: none;
+      }
+      #sidebar {
+        width: 100%;
+        height: 48dvh;
+        height: 48vh;
+        flex: none;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        padding: 14px 16px 24px 16px;
+        gap: 12px;
+      }
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      h1 { font-size: 1.05rem; }
+      .subtitle { margin-top: 0; font-size: 0.75rem; }
+      
+      /* 手機版雙圖上傳改為左右並排，節省垂直空間 */
+      .upload-grid {
+        flex-direction: row;
+        gap: 10px;
+      }
+      .drop-zone {
+        flex: 1;
+        padding: 10px 8px;
+      }
+      .drop-title { font-size: 0.85rem; }
+      .drop-hint { font-size: 0.7rem; }
+      .preview-thumb { max-height: 52px; }
+
+      /* 按鈕並排顯示 */
+      .action-buttons {
+        flex-direction: row;
+        gap: 10px;
+      }
+      .btn { padding: 12px 10px; font-size: 0.85rem; }
+
+      .desktop-hint { display: none; }
+      .mobile-hint { display: inline; }
+      #overlay-hint {
+        bottom: 10px;
+        font-size: 0.72rem;
+        padding: 5px 12px;
+      }
     }
   </style>
 
@@ -113,25 +217,26 @@
 <body>
 
   <aside id="sidebar">
-    <div>
+    <div class="header-row">
       <h1>RGB-D 3D 合成器</h1>
-      <p class="subtitle">拖曳雙圖即時生成 3D 網格並匯出 GLB</p>
+      <p class="subtitle">雙圖生成 3D 網格並匯出 GLB</p>
     </div>
 
-    <!-- 彩色圖上傳 -->
-    <div class="drop-zone" id="rgb-drop">
-      <div class="drop-title">1. 彩色照片 (RGB)</div>
-      <div class="drop-hint">點擊或拖曳圖片至此</div>
-      <img id="rgb-preview" class="preview-thumb" alt="RGB Preview" />
-      <input type="file" id="rgb-input" accept="image/*" />
-    </div>
+    <!-- 雙圖上傳區 -->
+    <div class="upload-grid">
+      <div class="drop-zone" id="rgb-drop">
+        <div class="drop-title">1. 彩色照片 (RGB)</div>
+        <div class="drop-hint">點擊選擇或拖曳圖片</div>
+        <img id="rgb-preview" class="preview-thumb" alt="RGB Preview" />
+        <input type="file" id="rgb-input" accept="image/*" />
+      </div>
 
-    <!-- 深度圖上傳 -->
-    <div class="drop-zone" id="depth-drop">
-      <div class="drop-title">2. 深度圖 (Depth Map)</div>
-      <div class="drop-hint">點擊或拖曳灰階深度圖至此</div>
-      <img id="depth-preview" class="preview-thumb" alt="Depth Preview" />
-      <input type="file" id="depth-input" accept="image/*" />
+      <div class="drop-zone" id="depth-drop">
+        <div class="drop-title">2. 深度圖 (Depth)</div>
+        <div class="drop-hint">點擊選擇或拖曳深度圖</div>
+        <img id="depth-preview" class="preview-thumb" alt="Depth Preview" />
+        <input type="file" id="depth-input" accept="image/*" />
+      </div>
     </div>
 
     <!-- 參數調整 -->
@@ -183,14 +288,17 @@
       <span>顯示 3D 網格線框 (Wireframe)</span>
     </label>
 
-    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px;">
-      <button class="btn btn-secondary" id="reset-cam-btn">重設視角 (Reset Camera)</button>
-      <button class="btn btn-primary" id="export-glb-btn">匯出 3D 模型 (.glb)</button>
+    <div class="action-buttons">
+      <button class="btn btn-secondary" id="reset-cam-btn">重設視角</button>
+      <button class="btn btn-primary" id="export-glb-btn">匯出 .glb 模型</button>
     </div>
   </aside>
 
   <main id="canvas-container">
-    <div id="overlay-hint">左鍵：360° 旋轉 ｜ 滾輪：縮放 ｜ 右鍵：平移</div>
+    <div id="overlay-hint">
+      <span class="desktop-hint">左鍵：360° 旋轉 ｜ 滾輪：縮放 ｜ 右鍵：平移</span>
+      <span class="mobile-hint">單指：旋轉 ｜ 雙指開合：縮放 ｜ 雙指拖曳：平移</span>
+    </div>
   </main>
 
   <script type="module">
@@ -215,6 +323,10 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN
+    };
 
     const gridHelper = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
     gridHelper.rotation.x = Math.PI / 2;
@@ -251,7 +363,7 @@
       ctx1.fillStyle = 'rgba(255,255,255,0.85)';
       ctx1.font = 'bold 24px sans-serif';
       ctx1.textAlign = 'center';
-      ctx1.fillText('請拖曳上傳圖片', size / 2, size / 2 + 8);
+      ctx1.fillText('請選擇或拖曳圖片', size / 2, size / 2 + 8);
 
       const c2 = document.createElement('canvas');
       c2.width = c2.height = size;
@@ -284,7 +396,6 @@
 
       const geometry = new THREE.PlaneGeometry(width, height, segX, segY);
 
-      // 讀取平滑後的深度圖像素
       const dCanvas = document.createElement('canvas');
       dCanvas.width = segX + 1;
       dCanvas.height = segY + 1;
@@ -301,7 +412,6 @@
       const posAttr = geometry.attributes.position;
       const finalScale = state.invert ? -state.scale : state.scale;
 
-      // 儲存正規化後的灰階值 (0~1)，用來判斷相鄰頂點的深度落差
       const grayValues = new Float32Array(posAttr.count);
 
       for (let i = 0; i < posAttr.count; i++) {
@@ -312,7 +422,6 @@
         posAttr.setZ(i, zOffset);
       }
 
-      // 過濾掉深度落差過大的三角面（消除邊緣拖尾拉伸）
       if (state.cutStretch) {
         const oldIdx = geometry.index.array;
         const filteredIdx = [];
@@ -484,12 +593,20 @@
       );
     });
 
-    // --- 7. 視窗縮放與渲染迴圈 ---
-    window.addEventListener('resize', () => {
-      camera.aspect = container.clientWidth / container.clientHeight;
+    // --- 7. 視窗與容器縮放監聽 (相容手機網址列收合與旋轉螢幕) ---
+    function onResize() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    });
+      renderer.setSize(w, h);
+    }
+
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(onResize).observe(container);
+    }
 
     function animate() {
       requestAnimationFrame(animate);
