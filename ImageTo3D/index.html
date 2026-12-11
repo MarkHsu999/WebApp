@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>雙層 RGB-D 3D 合成器（背景 + 物體）</title>
+  <title>雙層 RGB-D 3D 合成器</title>
   <style>
     :root {
       --bg: #121417;
@@ -12,6 +12,8 @@
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --obj-accent: #10b981;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
       --text: #e2e8f0;
       --muted: #94a3b8;
     }
@@ -26,7 +28,6 @@
       position: relative;
     }
 
-    /* 右上角懸浮切換按鈕（電腦與手機共用，避開底部手勢列） */
     #floating-menu-btn {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top, 0px));
@@ -52,39 +53,37 @@
       border-color: var(--accent);
     }
     
-    /* 側邊控制面板（電腦版預設在左側，收合時完全隱藏） */
     #sidebar {
-      width: 330px;
+      width: 350px;
       background: var(--panel);
       border-right: 1px solid var(--border);
       padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       overflow-y: auto;
       z-index: 30;
       transition: margin-left 0.25s ease, transform 0.25s ease;
       -webkit-overflow-scrolling: touch;
     }
     body.sidebar-collapsed #sidebar {
-      margin-left: -330px;
+      margin-left: -350px;
     }
 
     .header-row {
       display: flex;
       flex-direction: column;
     }
-    h1 { font-size: 1.1rem; font-weight: 600; color: #fff; }
-    .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    h1 { font-size: 1.05rem; font-weight: 600; color: #fff; }
+    .subtitle { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
 
     #sidebar-content {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       flex: 1;
     }
 
-    /* 圖層切換分頁 (Tabs) */
     .layer-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -100,7 +99,7 @@
       border-radius: 6px;
       background: transparent;
       color: var(--muted);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s;
@@ -125,63 +124,73 @@
     }
     .status-dot.ready { background: #fde047; }
 
-    /* 上傳區 */
     .upload-grid {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 7px;
     }
     .drop-zone {
       border: 2px dashed var(--border);
       border-radius: 8px;
-      padding: 10px;
+      padding: 8px 10px;
       text-align: center;
       cursor: pointer;
       transition: all 0.2s;
       background: rgba(255,255,255,0.02);
+      position: relative;
     }
     .drop-zone:hover, .drop-zone.dragover {
       border-color: var(--accent);
       background: rgba(59, 130, 246, 0.1);
     }
     .drop-zone input { display: none; }
-    .drop-title { font-size: 0.86rem; font-weight: 600; margin-bottom: 3px; }
-    .drop-hint { font-size: 0.72rem; color: var(--muted); }
+    .drop-title { font-size: 0.82rem; font-weight: 600; margin-bottom: 2px; }
+    .drop-hint { font-size: 0.7rem; color: var(--muted); }
     .preview-thumb {
       max-width: 100%;
-      max-height: 60px;
-      margin-top: 6px;
+      max-height: 48px;
+      margin-top: 5px;
       border-radius: 4px;
       display: none;
       object-fit: contain;
     }
 
-    /* 控制滑桿與選項 */
-    .control-group { display: flex; flex-direction: column; gap: 4px; }
-    .control-header { display: flex; justify-content: space-between; font-size: 0.82rem; }
+    .control-group { display: flex; flex-direction: column; gap: 3px; }
+    .control-header { display: flex; justify-content: space-between; font-size: 0.8rem; }
     .val-badge { color: var(--accent); font-family: monospace; font-weight: bold; }
     .obj-mode .val-badge { color: var(--obj-accent); }
     input[type="range"] {
       width: 100%;
-      height: 22px;
+      height: 18px;
       accent-color: var(--accent);
       cursor: pointer;
     }
     .obj-mode input[type="range"] { accent-color: var(--obj-accent); }
     input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
 
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #14171c;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.81rem;
+      cursor: pointer;
+    }
+
     .checkbox-row {
       display: flex;
       align-items: center;
       gap: 9px;
-      font-size: 0.84rem;
+      font-size: 0.81rem;
       cursor: pointer;
       user-select: none;
       padding: 2px 0;
     }
     .checkbox-row input[type="checkbox"] {
-      width: 17px;
-      height: 17px;
+      width: 15px;
+      height: 15px;
       accent-color: var(--accent);
     }
     .obj-mode .checkbox-row input[type="checkbox"] { accent-color: var(--obj-accent); }
@@ -192,7 +201,6 @@
       margin: 2px 0;
     }
 
-    /* 按鈕 */
     .action-buttons {
       margin-top: auto;
       display: flex;
@@ -200,22 +208,30 @@
       gap: 8px;
       padding-top: 4px;
     }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
     .btn {
       width: 100%;
-      padding: 10px 14px;
+      padding: 10px 12px;
       border: none;
       border-radius: 6px;
-      font-size: 0.88rem;
+      font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s;
     }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
+    .btn-teal { background: #0d9488; color: #fff; }
+    .btn-teal:hover { background: #0f766e; }
     .btn-secondary { background: #334155; color: #fff; }
     .btn-secondary:hover { background: #475569; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: var(--danger-hover); }
 
-    /* 3D 畫布區 */
     #canvas-container {
       flex: 1;
       width: 100%;
@@ -240,46 +256,39 @@
     }
     .mobile-hint { display: none; }
 
-    /* 手機響應式配置：選單改由上方展開，收合時完全不佔用底部與螢幕空間 */
     @media (max-width: 768px) {
       #sidebar {
         position: fixed;
         top: 0;
         left: 0;
         width: 100%;
-        max-height: 72dvh;
-        max-height: 72vh;
+        max-height: 76dvh;
+        max-height: 76vh;
         height: auto;
         margin-left: 0;
         border-right: none;
         border-bottom: 1px solid var(--border);
         padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 18px 16px;
-        gap: 10px;
+        gap: 9px;
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
         transform: translateY(0);
       }
 
-      /* 手機版收合時直接向上滑出隱藏，只留右上角浮動鈕 */
       body.sidebar-collapsed #sidebar {
         margin-left: 0;
         transform: translateY(-105%);
         pointer-events: none;
       }
 
-      .header-row {
-        padding-right: 84px; /* 預留右上角按鈕空間，避免文字重疊 */
-      }
+      .header-row { padding-right: 84px; }
       h1 { font-size: 1rem; }
       .subtitle { font-size: 0.72rem; }
-
-      .upload-grid { flex-direction: row; gap: 8px; }
-      .drop-zone { flex: 1; padding: 8px 6px; }
-      .drop-title { font-size: 0.8rem; }
-      .drop-hint { font-size: 0.68rem; }
-      .preview-thumb { max-height: 46px; }
-
-      .action-buttons { flex-direction: row; gap: 8px; }
-      .btn { padding: 10px; font-size: 0.84rem; }
+      .upload-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .drop-zone { padding: 7px 5px; }
+      .drop-title { font-size: 0.74rem; }
+      .drop-hint { font-size: 0.64rem; }
+      .preview-thumb { max-height: 40px; }
+      .btn { padding: 9px 8px; font-size: 0.8rem; }
       .desktop-hint { display: none; }
       .mobile-hint { display: inline; }
       #overlay-hint { font-size: 0.72rem; padding: 5px 12px; }
@@ -297,17 +306,15 @@
 </head>
 <body>
 
-  <!-- 右上角常駐收合/展開按鈕 -->
   <button id="floating-menu-btn" title="收合 / 展開選單">✕ 收合</button>
 
   <aside id="sidebar">
     <div class="header-row">
-      <h1>雙層 RGB-D 合成器</h1>
-      <p class="subtitle">背景 + 物體雙網格 3D 合成</p>
+      <h1>雙層 RGB-D 3D 合成器</h1>
+      <p class="subtitle">透視反投影 + 雙層深度空間合成</p>
     </div>
 
     <div id="sidebar-content">
-      <!-- 圖層切換分頁 -->
       <div class="layer-tabs">
         <button class="tab-btn active" data-layer="bg" id="tab-bg">
           <span class="status-dot ready" id="dot-bg"></span> 背景層 (Background)
@@ -317,7 +324,6 @@
         </button>
       </div>
 
-      <!-- 當前選中圖層的上傳區 -->
       <div class="upload-grid">
         <div class="drop-zone" id="rgb-drop">
           <div class="drop-title" id="rgb-label">1. 背景彩色圖 (RGB)</div>
@@ -334,40 +340,64 @@
         </div>
       </div>
 
-      <!-- 當前圖層參數控制 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>投影與深度模式 (Projection)</span>
+        </div>
+        <select id="proj-mode">
+          <option value="perspective" selected>透視反投影 + 線性進深（拉平地面）</option>
+          <option value="ortho">傳統正交推擠</option>
+        </select>
+      </div>
+
+      <div class="control-group" id="fov-group">
+        <div class="control-header">
+          <span>模擬相機視角 (Camera FOV)</span>
+          <span class="val-badge" id="fov-val">38°</span>
+        </div>
+        <input type="range" id="fov-slider" min="20" max="90" step="1" value="38" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>深度曲線校正 (Gamma / 拉直弧度)</span>
+          <span class="val-badge" id="gamma-val">0.60</span>
+        </div>
+        <input type="range" id="gamma-slider" min="0.3" max="3.5" step="0.05" value="0.60" />
+      </div>
+
       <div class="control-group">
         <div class="control-header">
           <span>深度凸起倍率 (Scale)</span>
-          <span class="val-badge" id="scale-val">2.90</span>
+          <span class="val-badge" id="scale-val">4.50</span>
         </div>
-        <input type="range" id="scale-slider" min="-3" max="3" step="0.05" value="2.9" />
+        <input type="range" id="scale-slider" min="-10" max="10" step="0.05" value="4.50" />
       </div>
 
       <div class="control-group">
         <div class="control-header">
           <span>前後位置偏移 (Z Offset)</span>
-          <span class="val-badge" id="zoffset-val">0.00</span>
+          <span class="val-badge" id="zoffset-val">0.50</span>
         </div>
-        <input type="range" id="zoffset-slider" min="-2.5" max="2.5" step="0.05" value="0.0" />
+        <input type="range" id="zoffset-slider" min="-5" max="5" step="0.05" value="0.50" />
       </div>
 
       <div class="control-group">
         <div class="control-header">
           <span>表面平滑度 / 濾波 (Smooth)</span>
-          <span class="val-badge" id="smooth-val">3.0 px</span>
+          <span class="val-badge" id="smooth-val">2.0 px</span>
         </div>
-        <input type="range" id="smooth-slider" min="0" max="15" step="0.5" value="3.0" />
+        <input type="range" id="smooth-slider" min="0" max="15" step="0.5" value="2.0" />
       </div>
 
       <div class="control-group">
         <div class="control-header">
           <span>網格細緻度 (Segments)</span>
-          <span class="val-badge" id="seg-val">512</span>
+          <span class="val-badge" id="seg-val">384</span>
         </div>
-        <input type="range" id="seg-slider" min="64" max="1024" step="64" value="512" />
+        <input type="range" id="seg-slider" min="64" max="1024" step="64" value="384" />
       </div>
 
-      <!-- 透明去背裁切（主要給去背物體 PNG 使用） -->
       <label class="checkbox-row" id="alpha-cut-row" style="display: none;">
         <input type="checkbox" id="cut-alpha" checked />
         <span>依圖片透明通道去背 (裁切透明區域)</span>
@@ -381,9 +411,17 @@
       <div class="control-group">
         <div class="control-header">
           <span>斷裂敏感度 (Threshold)</span>
-          <span class="val-badge" id="thresh-val">0.015</span>
+          <span class="val-badge" id="thresh-val">0.025</span>
         </div>
-        <input type="range" id="thresh-slider" min="0.005" max="0.25" step="0.005" value="0.015" />
+        <input type="range" id="thresh-slider" min="0.005" max="0.25" step="0.005" value="0.025" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>邊界輪廓去毛刺平滑 (Edge Smooth)</span>
+          <span class="val-badge" id="edge-smooth-val">4 次</span>
+        </div>
+        <input type="range" id="edge-smooth-slider" min="0" max="12" step="1" value="4" />
       </div>
 
       <label class="checkbox-row">
@@ -393,7 +431,14 @@
 
       <div class="divider"></div>
 
-      <!-- 全域顯示控制 -->
+      <div class="control-group">
+        <div class="control-header">
+          <span>相機俯仰角校正 (Camera Pitch)</span>
+          <span class="val-badge" id="pitch-val">-26°</span>
+        </div>
+        <input type="range" id="pitch-slider" min="-60" max="60" step="1" value="-26" />
+      </div>
+
       <label class="checkbox-row">
         <input type="checkbox" id="layer-visible" checked />
         <span id="visible-label">顯示「背景層」網格</span>
@@ -404,9 +449,21 @@
         <span>顯示 3D 網格線框 (Wireframe)</span>
       </label>
 
+      <label class="checkbox-row">
+        <input type="checkbox" id="floor-grid-toggle" checked />
+        <span>顯示地面參考格線 (Floor Grid)</span>
+      </label>
+
       <div class="action-buttons">
-        <button class="btn btn-secondary" id="reset-cam-btn">重設視角</button>
-        <button class="btn btn-primary" id="export-glb-btn">匯出雙層 .glb</button>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="export-project-btn">匯出專案 (.json)</button>
+          <button class="btn btn-teal" id="import-project-btn">匯入專案 (.json)</button>
+          <input type="file" id="import-project-input" accept=".json,application/json" style="display: none;" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="reset-cam-btn">重設視角</button>
+          <button class="btn btn-danger" id="clear-all-btn">清除所有結果圖</button>
+        </div>
       </div>
     </div>
   </aside>
@@ -421,28 +478,22 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
-    // --- 0. 右上角選單收合 / 展開控制 ---
     const floatingMenuBtn = document.getElementById('floating-menu-btn');
-
     function setSidebarCollapsed(collapsed) {
       document.body.classList.toggle('sidebar-collapsed', collapsed);
       floatingMenuBtn.textContent = collapsed ? '☰ 設定' : '✕ 收合';
     }
-
     floatingMenuBtn.addEventListener('click', () => {
-      const isCollapsed = document.body.classList.contains('sidebar-collapsed');
-      setSidebarCollapsed(!isCollapsed);
+      setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
     });
 
-    // --- 1. 初始化 Three.js 場景 ---
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x121417);
 
     const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.01, 100);
-    camera.position.set(0, 0, 4.4);
+    camera.position.set(0, 0, 4.8);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
@@ -455,16 +506,15 @@
     controls.dampingFactor = 0.06;
     controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
-    const gridHelper = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
-    gridHelper.rotation.x = Math.PI / 2;
-    gridHelper.position.z = -0.8;
-    scene.add(gridHelper);
+    const floorGrid = new THREE.GridHelper(8, 16, 0x334155, 0x1e293b);
+    floorGrid.position.y = -1.2;
+    scene.add(floorGrid);
 
     const modelGroup = new THREE.Group();
     modelGroup.name = 'Dual_RGBD_Scene';
+    modelGroup.rotation.x = THREE.MathUtils.degToRad(-26);
     scene.add(modelGroup);
 
-    // --- 2. 雙圖層獨立狀態管理 ---
     let activeLayer = 'bg';
     let globalWireframe = false;
 
@@ -477,13 +527,17 @@
         rgbSrc: '',
         depthSrc: '',
         aspectRatio: 1.0,
-        scale: 2.9,
-        zOffset: -0.25,
-        smooth: 3.0,
-        segments: 512,
+        projMode: 'perspective',
+        fov: 38,
+        gamma: 0.60,
+        scale: 4.50,
+        zOffset: 0.50,
+        smooth: 2.0,
+        segments: 384,
         cutAlpha: false,
         cutStretch: true,
-        threshold: 0.015,
+        threshold: 0.025,
+        edgeSmooth: 0,
         invert: false,
         visible: true,
         mesh: null
@@ -496,18 +550,175 @@
         rgbSrc: '',
         depthSrc: '',
         aspectRatio: 1.0,
-        scale: 2.9,
-        zOffset: 0.25,
-        smooth: 3.0,
-        segments: 512,
+        projMode: 'perspective',
+        fov: 38,
+        gamma: 0.85,
+        scale: 1.40,
+        zOffset: 0.35,
+        smooth: 1.5,
+        segments: 384,
         cutAlpha: true,
         cutStretch: true,
-        threshold: 0.015,
+        threshold: 0.08,
+        edgeSmooth: 4,
         invert: false,
         visible: true,
         mesh: null
       }
     };
+
+    function disposeLayerMesh(L) {
+      if (!L.mesh) return;
+      modelGroup.remove(L.mesh);
+      L.mesh.geometry.dispose();
+      if (L.mesh.material.map) L.mesh.material.map.dispose();
+      L.mesh.material.dispose();
+      L.mesh = null;
+    }
+
+    function imageSourceToDataURL(imgSource) {
+      if (!imgSource) return '';
+      if (imgSource instanceof HTMLCanvasElement) {
+        return imgSource.toDataURL('image/png');
+      }
+      const w = imgSource.naturalWidth || imgSource.width;
+      const h = imgSource.naturalHeight || imgSource.height;
+      if (!w || !h) return '';
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(imgSource, 0, 0);
+      return canvas.toDataURL('image/png');
+    }
+
+    function loadImageFromDataURL(src) {
+      return new Promise((resolve, reject) => {
+        if (!src) {
+          resolve(null);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('影像載入失敗'));
+        img.src = src;
+      });
+    }
+
+    // Alpha 權重保護分離式高斯模糊：防止透明區黑底污染前景物體邊緣深度
+    function computeAlphaProtectedDepth(rawGray, alphaArr, cols, rows, radiusPx) {
+      if (radiusPx <= 0.1) return rawGray;
+      const r = Math.max(1, Math.min(20, Math.round(radiusPx * 1.5)));
+      const sigma = Math.max(0.5, radiusPx * 0.65);
+      const twoSigmaSq = 2 * sigma * sigma;
+      const weights = new Float32Array(r + 1);
+      for (let k = 0; k <= r; k++) {
+        weights[k] = Math.exp(-(k * k) / twoSigmaSq);
+      }
+
+      const tempVal = new Float32Array(cols * rows);
+      const tempW = new Float32Array(cols * rows);
+      const out = new Float32Array(cols * rows);
+
+      // 水平方向
+      for (let y = 0; y < rows; y++) {
+        const rowOff = y * cols;
+        for (let x = 0; x < cols; x++) {
+          let sum = 0;
+          let wSum = 0;
+          const x0 = Math.max(0, x - r);
+          const x1 = Math.min(cols - 1, x + r);
+          for (let nx = x0; nx <= x1; nx++) {
+            const idx = rowOff + nx;
+            const a = alphaArr ? (alphaArr[idx] > 0.35 ? alphaArr[idx] : 0) : 1;
+            if (a <= 0) continue;
+            const w = weights[Math.abs(nx - x)] * a;
+            sum += rawGray[idx] * w;
+            wSum += w;
+          }
+          tempVal[rowOff + x] = wSum > 0 ? sum / wSum : rawGray[rowOff + x];
+          tempW[rowOff + x] = wSum > 0 ? 1 : 0;
+        }
+      }
+
+      // 垂直方向
+      for (let x = 0; x < cols; x++) {
+        for (let y = 0; y < rows; y++) {
+          let sum = 0;
+          let wSum = 0;
+          const y0 = Math.max(0, y - r);
+          const y1 = Math.min(rows - 1, y + r);
+          for (let ny = y0; ny <= y1; ny++) {
+            const idx = ny * cols + x;
+            if (tempW[idx] <= 0) continue;
+            const w = weights[Math.abs(ny - y)];
+            sum += tempVal[idx] * w;
+            wSum += w;
+          }
+          out[y * cols + x] = wSum > 0 ? sum / wSum : rawGray[y * cols + x];
+        }
+      }
+      return out;
+    }
+
+    // 開放邊界 Laplacian 平滑：消除階梯鋸齒與三角形尖刺
+    function smoothBoundaryVertices(geometry, indices, iterations) {
+      if (iterations <= 0 || indices.length === 0) return;
+
+      const posAttr = geometry.attributes.position;
+      const vertCount = posAttr.count;
+      const edgeMap = new Map();
+
+      const addEdge = (u, v) => {
+        const key = u < v ? `${u}_${v}` : `${v}_${u}`;
+        const entry = edgeMap.get(key);
+        if (entry) entry.count++;
+        else edgeMap.set(key, { u, v, count: 1 });
+      };
+
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i];
+        const b = indices[i + 1];
+        const c = indices[i + 2];
+        addEdge(a, b);
+        addEdge(b, c);
+        addEdge(c, a);
+      }
+
+      const boundaryNeighbors = new Map();
+      for (const { u, v, count } of edgeMap.values()) {
+        if (count === 1) {
+          if (!boundaryNeighbors.has(u)) boundaryNeighbors.set(u, []);
+          if (!boundaryNeighbors.has(v)) boundaryNeighbors.set(v, []);
+          boundaryNeighbors.get(u).push(v);
+          boundaryNeighbors.get(v).push(u);
+        }
+      }
+
+      if (boundaryNeighbors.size === 0) return;
+
+      const nextPos = new Float32Array(vertCount * 3);
+      for (let iter = 0; iter < iterations; iter++) {
+        for (const [vIdx, neighbors] of boundaryNeighbors.entries()) {
+          if (neighbors.length < 2) continue;
+          let sx = 0, sy = 0, sz = 0;
+          for (let k = 0; k < neighbors.length; k++) {
+            const nIdx = neighbors[k];
+            sx += posAttr.getX(nIdx);
+            sy += posAttr.getY(nIdx);
+            sz += posAttr.getZ(nIdx);
+          }
+          const inv = 1 / neighbors.length;
+          nextPos[vIdx * 3] = posAttr.getX(vIdx) * 0.45 + (sx * inv) * 0.55;
+          nextPos[vIdx * 3 + 1] = posAttr.getY(vIdx) * 0.45 + (sy * inv) * 0.55;
+          nextPos[vIdx * 3 + 2] = posAttr.getZ(vIdx) * 0.45 + (sz * inv) * 0.55;
+        }
+        for (const [vIdx, neighbors] of boundaryNeighbors.entries()) {
+          if (neighbors.length < 2) continue;
+          posAttr.setXYZ(vIdx, nextPos[vIdx * 3], nextPos[vIdx * 3 + 1], nextPos[vIdx * 3 + 2]);
+        }
+      }
+    }
 
     function createDefaultBgTextures() {
       const size = 256;
@@ -520,11 +731,11 @@
       ctx1.fillStyle = grad;
       ctx1.fillRect(0, 0, size, size);
       ctx1.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx1.font = 'bold 20px sans-serif';
+      ctx1.font = 'bold 18px sans-serif';
       ctx1.textAlign = 'center';
-      ctx1.fillText('1. 上傳背景雙圖', size / 2, size / 2 - 8);
-      ctx1.font = '15px sans-serif';
-      ctx1.fillText('2. 切換上方分頁上傳物體雙圖', size / 2, size / 2 + 20);
+      ctx1.fillText('1. 上傳 RGB 彩色圖', size / 2, size / 2 - 10);
+      ctx1.font = '14px sans-serif';
+      ctx1.fillText('2. 上傳灰階深度圖', size / 2, size / 2 + 18);
 
       const c2 = document.createElement('canvas');
       c2.width = c2.height = size;
@@ -540,17 +751,11 @@
       rebuildLayerMesh('bg');
     }
 
-    // --- 3. 核心：重建指定圖層的 3D 網格 ---
     function rebuildLayerMesh(layerKey) {
       const L = layers[layerKey];
       if (!L.rgbImage || !L.depthImage) return;
 
-      if (L.mesh) {
-        modelGroup.remove(L.mesh);
-        L.mesh.geometry.dispose();
-        L.mesh.material.dispose();
-        L.mesh = null;
-      }
+      disposeLayerMesh(L);
 
       const width = 2.5;
       const height = width / L.aspectRatio;
@@ -560,70 +765,102 @@
       const geometry = new THREE.PlaneGeometry(width, height, segX, segY);
       const cols = segX + 1;
       const rows = segY + 1;
+      const totalVerts = cols * rows;
 
       const dCanvas = document.createElement('canvas');
       dCanvas.width = cols;
       dCanvas.height = rows;
       const dCtx = dCanvas.getContext('2d');
-      if (L.smooth > 0) dCtx.filter = `blur(${L.smooth}px)`;
-      const pad = Math.ceil(L.smooth * 2);
-      dCtx.drawImage(L.depthImage, -pad, -pad, cols + pad * 2, rows + pad * 2);
-      dCtx.filter = 'none';
+      dCtx.drawImage(L.depthImage, 0, 0, cols, rows);
       const depthData = dCtx.getImageData(0, 0, cols, rows).data;
 
-      let alphaData = null;
+      let alphaValues = null;
       if (L.cutAlpha) {
         const aCanvas = document.createElement('canvas');
         aCanvas.width = cols;
         aCanvas.height = rows;
         const aCtx = aCanvas.getContext('2d');
         aCtx.drawImage(L.rgbImage, 0, 0, cols, rows);
-        alphaData = aCtx.getImageData(0, 0, cols, rows).data;
+        const alphaData = aCtx.getImageData(0, 0, cols, rows).data;
+        alphaValues = new Float32Array(totalVerts);
+        for (let i = 0; i < totalVerts; i++) {
+          alphaValues[i] = alphaData[i * 4 + 3] / 255.0;
+        }
       }
+
+      const rawGray = new Float32Array(totalVerts);
+      for (let i = 0; i < totalVerts; i++) {
+        const idx = i * 4;
+        let g = (depthData[idx] * 0.299 + depthData[idx + 1] * 0.587 + depthData[idx + 2] * 0.114) / 255.0;
+        if (L.invert) g = 1.0 - g;
+        rawGray[i] = g;
+      }
+
+      const smoothGray = computeAlphaProtectedDepth(rawGray, alphaValues, cols, rows, L.smooth);
 
       const posAttr = geometry.attributes.position;
-      const finalScale = L.invert ? -L.scale : L.scale;
-      const grayValues = new Float32Array(posAttr.count);
-      const alphaValues = new Float32Array(posAttr.count);
+      const depthValues = new Float32Array(posAttr.count);
+
+      const fovRad = THREE.MathUtils.degToRad(L.fov);
+      const tanHalfFov = Math.tan(fovRad * 0.5);
+      const refDistance = (height * 0.5) / tanHalfFov;
 
       for (let i = 0; i < posAttr.count; i++) {
-        const idx = i * 4;
-        const gray = (depthData[idx] * 0.299 + depthData[idx + 1] * 0.587 + depthData[idx + 2] * 0.114) / 255.0;
-        grayValues[i] = gray;
-        alphaValues[i] = alphaData ? (alphaData[idx + 3] / 255.0) : 1.0;
+        const gray = smoothGray[i];
+        const origX = posAttr.getX(i);
+        const origY = posAttr.getY(i);
 
-        const zPos = (gray - 0.5) * finalScale + L.zOffset;
-        posAttr.setZ(i, zPos);
+        if (L.projMode === 'perspective') {
+          const normDist = Math.pow(1.0 - gray, L.gamma);
+          depthValues[i] = normDist;
+
+          const zCam = refDistance + normDist * L.scale;
+          const perspScale = zCam / refDistance;
+
+          const worldX = origX * perspScale;
+          const worldY = origY * perspScale;
+          const worldZ = (refDistance - zCam) + L.zOffset;
+
+          posAttr.setXYZ(i, worldX, worldY, worldZ);
+        } else {
+          const curved = Math.pow(gray, L.gamma);
+          depthValues[i] = curved;
+          const zPos = (curved - 0.5) * L.scale + L.zOffset;
+          posAttr.setZ(i, zPos);
+        }
       }
 
-      if (L.cutAlpha || L.cutStretch) {
-        const oldIdx = geometry.index.array;
-        const filteredIdx = [];
-        const maxDiff = L.threshold;
+      const oldIdx = geometry.index.array;
+      const filteredIdx = [];
+      const maxDiff = L.threshold;
 
-        for (let i = 0; i < oldIdx.length; i += 3) {
-          const a = oldIdx[i];
-          const b = oldIdx[i + 1];
-          const c = oldIdx[i + 2];
+      for (let i = 0; i < oldIdx.length; i += 3) {
+        const a = oldIdx[i];
+        const b = oldIdx[i + 1];
+        const c = oldIdx[i + 2];
 
-          if (L.cutAlpha) {
-            if (alphaValues[a] < 0.5 || alphaValues[b] < 0.5 || alphaValues[c] < 0.5) {
-              continue;
-            }
+        if (L.cutAlpha && alphaValues) {
+          if (alphaValues[a] < 0.5 || alphaValues[b] < 0.5 || alphaValues[c] < 0.5) {
+            continue;
           }
-
-          if (L.cutStretch) {
-            const ga = grayValues[a];
-            const gb = grayValues[b];
-            const gc = grayValues[c];
-            if ((Math.max(ga, gb, gc) - Math.min(ga, gb, gc)) > maxDiff) {
-              continue;
-            }
-          }
-
-          filteredIdx.push(a, b, c);
         }
-        geometry.setIndex(filteredIdx);
+
+        if (L.cutStretch) {
+          const da = depthValues[a];
+          const db = depthValues[b];
+          const dc = depthValues[c];
+          if ((Math.max(da, db, dc) - Math.min(da, db, dc)) > maxDiff) {
+            continue;
+          }
+        }
+
+        filteredIdx.push(a, b, c);
+      }
+
+      geometry.setIndex(filteredIdx);
+
+      if (L.edgeSmooth > 0) {
+        smoothBoundaryVertices(geometry, filteredIdx, L.edgeSmooth);
       }
 
       posAttr.needsUpdate = true;
@@ -654,7 +891,6 @@
       document.getElementById('dot-obj').classList.toggle('ready', !!(layers.obj.rgbImage && layers.obj.depthImage));
     }
 
-    // --- 4. 切換「背景層 / 物體層」分頁並同步 UI 數值 ---
     const sidebar = document.getElementById('sidebar');
     const tabBg = document.getElementById('tab-bg');
     const tabObj = document.getElementById('tab-obj');
@@ -678,6 +914,14 @@
       if (L.depthSrc) { depthPrev.src = L.depthSrc; depthPrev.style.display = 'inline-block'; }
       else { depthPrev.style.display = 'none'; }
 
+      document.getElementById('proj-mode').value = L.projMode;
+      document.getElementById('fov-group').style.display = L.projMode === 'perspective' ? 'flex' : 'none';
+      document.getElementById('fov-slider').value = L.fov;
+      document.getElementById('fov-val').textContent = `${L.fov}°`;
+
+      document.getElementById('gamma-slider').value = L.gamma;
+      document.getElementById('gamma-val').textContent = L.gamma.toFixed(2);
+
       document.getElementById('scale-slider').value = L.scale;
       document.getElementById('scale-val').textContent = L.scale.toFixed(2);
 
@@ -700,6 +944,9 @@
       threshSlider.value = L.threshold;
       document.getElementById('thresh-val').textContent = L.threshold.toFixed(3);
 
+      document.getElementById('edge-smooth-slider').value = L.edgeSmooth;
+      document.getElementById('edge-smooth-val').textContent = `${L.edgeSmooth} 次`;
+
       document.getElementById('invert-depth').checked = L.invert;
       document.getElementById('layer-visible').checked = L.visible;
       document.getElementById('visible-label').textContent = `顯示「${L.label}」網格`;
@@ -708,8 +955,7 @@
     tabBg.addEventListener('click', () => switchLayerTab('bg'));
     tabObj.addEventListener('click', () => switchLayerTab('obj'));
 
-    // --- 5. 處理圖片拖曳與上傳 ---
-    function setupDropZone(dropId, inputId, isRgb) {
+    function setupDropZone(dropId, inputId, slotType) {
       const dropZone = document.getElementById(dropId);
       const fileInput = document.getElementById(inputId);
 
@@ -720,14 +966,14 @@
           const img = new Image();
           img.onload = () => {
             const L = layers[activeLayer];
-            if (isRgb) {
+            if (slotType === 'rgb') {
               L.rgbImage = img;
               L.rgbSrc = e.target.result;
               L.aspectRatio = img.width / img.height;
               const prev = document.getElementById('rgb-preview');
               prev.src = L.rgbSrc;
               prev.style.display = 'inline-block';
-            } else {
+            } else if (slotType === 'depth') {
               L.depthImage = img;
               L.depthSrc = e.target.result;
               if (!L.rgbImage) L.aspectRatio = img.width / img.height;
@@ -754,10 +1000,30 @@
       });
     }
 
-    setupDropZone('rgb-drop', 'rgb-input', true);
-    setupDropZone('depth-drop', 'depth-input', false);
+    setupDropZone('rgb-drop', 'rgb-input', 'rgb');
+    setupDropZone('depth-drop', 'depth-input', 'depth');
 
-    // --- 6. UI 控件事件綁定 ---
+    document.getElementById('proj-mode').addEventListener('change', (e) => {
+      const mode = e.target.value;
+      layers[activeLayer].projMode = mode;
+      document.getElementById('fov-group').style.display = mode === 'perspective' ? 'flex' : 'none';
+      rebuildLayerMesh(activeLayer);
+    });
+
+    document.getElementById('fov-slider').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      layers[activeLayer].fov = v;
+      document.getElementById('fov-val').textContent = `${v}°`;
+      rebuildLayerMesh(activeLayer);
+    });
+
+    document.getElementById('gamma-slider').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      layers[activeLayer].gamma = v;
+      document.getElementById('gamma-val').textContent = v.toFixed(2);
+      rebuildLayerMesh(activeLayer);
+    });
+
     document.getElementById('scale-slider').addEventListener('input', (e) => {
       const v = parseFloat(e.target.value);
       layers[activeLayer].scale = v;
@@ -805,9 +1071,22 @@
       rebuildLayerMesh(activeLayer);
     });
 
+    document.getElementById('edge-smooth-slider').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      layers[activeLayer].edgeSmooth = v;
+      document.getElementById('edge-smooth-val').textContent = `${v} 次`;
+      rebuildLayerMesh(activeLayer);
+    });
+
     document.getElementById('invert-depth').addEventListener('change', (e) => {
       layers[activeLayer].invert = e.target.checked;
       rebuildLayerMesh(activeLayer);
+    });
+
+    document.getElementById('pitch-slider').addEventListener('input', (e) => {
+      const deg = parseInt(e.target.value, 10);
+      document.getElementById('pitch-val').textContent = `${deg}°`;
+      modelGroup.rotation.x = THREE.MathUtils.degToRad(deg);
     });
 
     document.getElementById('layer-visible').addEventListener('change', (e) => {
@@ -822,43 +1101,168 @@
       if (layers.obj.mesh) layers.obj.mesh.material.wireframe = globalWireframe;
     });
 
+    document.getElementById('floor-grid-toggle').addEventListener('change', (e) => {
+      floorGrid.visible = e.target.checked;
+    });
+
     document.getElementById('reset-cam-btn').addEventListener('click', () => {
-      camera.position.set(0, 0, 4.4);
+      camera.position.set(0, 0, 4.8);
       controls.target.set(0, 0, 0);
       controls.update();
     });
 
-    // --- 7. 匯出雙層合併的 GLB 模型 ---
-    document.getElementById('export-glb-btn').addEventListener('click', () => {
-      if (!layers.bg.mesh && !layers.obj.mesh) return;
-      const exporter = new GLTFExporter();
-
-      if (layers.bg.mesh) layers.bg.mesh.material.wireframe = false;
-      if (layers.obj.mesh) layers.obj.mesh.material.wireframe = false;
-
-      exporter.parse(
-        modelGroup,
-        (result) => {
-          if (layers.bg.mesh) layers.bg.mesh.material.wireframe = globalWireframe;
-          if (layers.obj.mesh) layers.obj.mesh.material.wireframe = globalWireframe;
-
-          const blob = new Blob([result], { type: 'application/octet-stream' });
-          const link = document.createElement('a');
-          link.href = URL.createObjectURL(blob);
-          link.download = `dual-rgbd-scene-${Date.now()}.glb`;
-          link.click();
-          URL.revokeObjectURL(link.href);
-        },
-        (error) => {
-          if (layers.bg.mesh) layers.bg.mesh.material.wireframe = globalWireframe;
-          if (layers.obj.mesh) layers.obj.mesh.material.wireframe = globalWireframe;
-          alert('匯出 GLB 失敗：' + error);
-        },
-        { binary: true }
-      );
+    document.getElementById('clear-all-btn').addEventListener('click', () => {
+      ['bg', 'obj'].forEach((key) => {
+        const L = layers[key];
+        disposeLayerMesh(L);
+        L.rgbImage = null;
+        L.depthImage = null;
+        L.rgbSrc = '';
+        L.depthSrc = '';
+        L.aspectRatio = 1.0;
+      });
+      updateStatusDots();
+      switchLayerTab(activeLayer);
+      camera.position.set(0, 0, 4.8);
+      controls.target.set(0, 0, 0);
+      controls.update();
     });
 
-    // --- 8. 視窗縮放與渲染迴圈 ---
+    // 匯出完整專案設定與影像 (.json)
+    function serializeLayer(L) {
+      return {
+        rgbSrc: L.rgbSrc || imageSourceToDataURL(L.rgbImage),
+        depthSrc: L.depthSrc || imageSourceToDataURL(L.depthImage),
+        aspectRatio: L.aspectRatio,
+        projMode: L.projMode,
+        fov: L.fov,
+        gamma: L.gamma,
+        scale: L.scale,
+        zOffset: L.zOffset,
+        smooth: L.smooth,
+        segments: L.segments,
+        cutAlpha: L.cutAlpha,
+        cutStretch: L.cutStretch,
+        threshold: L.threshold,
+        edgeSmooth: L.edgeSmooth,
+        invert: L.invert,
+        visible: L.visible
+      };
+    }
+
+    document.getElementById('export-project-btn').addEventListener('click', () => {
+      const projectData = {
+        format: 'dual-rgbd-scene-project',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        activeLayer,
+        global: {
+          pitch: parseInt(document.getElementById('pitch-slider').value, 10),
+          wireframe: globalWireframe,
+          floorGrid: floorGrid.visible,
+          cameraPos: camera.position.toArray(),
+          controlsTarget: controls.target.toArray()
+        },
+        layers: {
+          bg: serializeLayer(layers.bg),
+          obj: serializeLayer(layers.obj)
+        }
+      };
+
+      const jsonStr = JSON.stringify(projectData);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `rgbd-scene-${Date.now()}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // 匯入完整專案設定與影像 (.json)
+    const importInput = document.getElementById('import-project-input');
+    document.getElementById('import-project-btn').addEventListener('click', () => {
+      importInput.click();
+    });
+
+    async function restoreLayer(layerKey, saved) {
+      const L = layers[layerKey];
+      disposeLayerMesh(L);
+
+      L.rgbSrc = saved.rgbSrc || '';
+      L.depthSrc = saved.depthSrc || '';
+      L.aspectRatio = saved.aspectRatio ?? 1.0;
+      L.projMode = saved.projMode ?? 'perspective';
+      L.fov = saved.fov ?? 38;
+      L.gamma = saved.gamma ?? (layerKey === 'bg' ? 0.60 : 0.85);
+      L.scale = saved.scale ?? (layerKey === 'bg' ? 4.50 : 1.40);
+      L.zOffset = saved.zOffset ?? (layerKey === 'bg' ? 0.50 : 0.35);
+      L.smooth = saved.smooth ?? (layerKey === 'bg' ? 2.0 : 1.5);
+      L.segments = saved.segments ?? 384;
+      L.cutAlpha = saved.cutAlpha ?? (layerKey === 'obj');
+      L.cutStretch = saved.cutStretch ?? true;
+      L.threshold = saved.threshold ?? (layerKey === 'bg' ? 0.025 : 0.08);
+      L.edgeSmooth = saved.edgeSmooth ?? (layerKey === 'bg' ? 0 : 4);
+      L.invert = saved.invert ?? false;
+      L.visible = saved.visible ?? true;
+
+      const [rgbImg, depthImg] = await Promise.all([
+        loadImageFromDataURL(L.rgbSrc),
+        loadImageFromDataURL(L.depthSrc)
+      ]);
+      L.rgbImage = rgbImg;
+      L.depthImage = depthImg;
+
+      if (L.rgbImage && L.depthImage) {
+        rebuildLayerMesh(layerKey);
+      }
+    }
+
+    importInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      importInput.value = '';
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (data.format !== 'dual-rgbd-scene-project' || !data.layers) {
+          alert('檔案格式不符，請選擇正確的 RGB-D 專案 .json 檔。');
+          return;
+        }
+
+        if (data.global) {
+          const pitch = data.global.pitch ?? -26;
+          document.getElementById('pitch-slider').value = pitch;
+          document.getElementById('pitch-val').textContent = `${pitch}°`;
+          modelGroup.rotation.x = THREE.MathUtils.degToRad(pitch);
+
+          globalWireframe = !!data.global.wireframe;
+          document.getElementById('wireframe-toggle').checked = globalWireframe;
+
+          const showGrid = data.global.floorGrid ?? true;
+          floorGrid.visible = showGrid;
+          document.getElementById('floor-grid-toggle').checked = showGrid;
+
+          if (Array.isArray(data.global.cameraPos) && data.global.cameraPos.length === 3) {
+            camera.position.fromArray(data.global.cameraPos);
+          }
+          if (Array.isArray(data.global.controlsTarget) && data.global.controlsTarget.length === 3) {
+            controls.target.fromArray(data.global.controlsTarget);
+          }
+          controls.update();
+        }
+
+        await restoreLayer('bg', data.layers.bg || {});
+        await restoreLayer('obj', data.layers.obj || {});
+
+        updateStatusDots();
+        switchLayerTab(data.activeLayer === 'obj' ? 'obj' : 'bg');
+      } catch (err) {
+        alert('匯入專案失敗：' + err.message);
+      }
+    });
+
     function onResize() {
       const w = container.clientWidth;
       const h = container.clientHeight;
